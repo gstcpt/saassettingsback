@@ -1,0 +1,42 @@
+// Subscription database: only the console's own tables (SQL 39). Never migrated from here: the SQL file is the source.
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/subscription"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model ConsoleParametre {
+  cle               String    @id @db.VarChar(120)
+  groupe            String    @db.VarChar(60)
+  libelle           String    @db.VarChar(200)
+  description       String?
+  typeValeur        String    @default("texte") @map("type_valeur") @db.VarChar(20)
+  valeur            String?
+  valeurDefaut      String?   @map("valeur_defaut")
+  estSecret         Boolean   @default(false) @map("est_secret")
+  modifiable        Boolean   @default(true)
+  redemarrageRequis Boolean   @default(false) @map("redemarrage_requis")
+  ordre             Int       @default(0)
+  dateCreation      DateTime  @default(now()) @map("date_creation") @db.Timestamptz(6)
+  dateModification  DateTime? @map("date_modification") @db.Timestamptz(6)
+  modifiePar        String?   @map("modifie_par") @db.VarChar(256)
+
+  @@map("console_parametres")
+}
+
+model ConsoleParametreHistorique {
+  id               BigInt   @id @default(autoincrement())
+  cle              String   @db.VarChar(120)
+  ancienneValeur   String?  @map("ancienne_valeur")
+  nouvelleValeur   String?  @map("nouvelle_valeur")
+  modifiePar       String?  @map("modifie_par") @db.VarChar(256)
+  dateModification DateTime @default(now()) @map("date_modification") @db.Timestamptz(6)
+  motif            String?
+
+  @@index([cle, dateModification(sort: Desc)], map: "ix_console_parametres_historique_cle_date")
+  @@map("console_parametres_historique")
+}

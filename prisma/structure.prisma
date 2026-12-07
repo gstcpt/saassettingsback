@@ -1,0 +1,21 @@
+// Structure database: minimal read model of companies. Enum columns (statue, type_societe) are left out on purpose.
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/structure"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Company {
+  id              Int       @id @default(autoincrement())
+  raisonSocial    String    @map("raison_social") @db.VarChar(255)
+  parentId        Int?      @map("parent_id")
+  isDeleted       Boolean?  @map("is_deleted")
+  createdAt       DateTime? @map("created_at") @db.Timestamp(6)
+  matriculeFiscal String?   @map("matricule_fiscal") @db.VarChar(50)
+
+  @@map("companies")
+}

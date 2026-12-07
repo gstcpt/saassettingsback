@@ -1,0 +1,47 @@
+// Identitydb: read-only subset of ASP.NET Identity used by the console login. The console never writes here.
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/identity"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model AspNetUser {
+  id                 String         @id @map("Id") @db.Uuid
+  userName           String?        @map("UserName") @db.VarChar(256)
+  normalizedUserName String?        @map("NormalizedUserName") @db.VarChar(256)
+  email              String?        @map("Email") @db.VarChar(256)
+  normalizedEmail    String?        @map("NormalizedEmail") @db.VarChar(256)
+  passwordHash       String?        @map("PasswordHash")
+  isActive           Boolean        @map("IsActive")
+  lockoutEnabled     Boolean        @map("LockoutEnabled")
+  lockoutEnd         DateTime?      @map("LockoutEnd") @db.Timestamptz(6)
+  firstName          String?        @map("FirstName")
+  lastName           String?        @map("LastName")
+  idSociete          Int?           @map("IdSociete")
+  roles              AspNetUserRole[]
+
+  @@map("AspNetUsers")
+}
+
+model AspNetRole {
+  id             String           @id @map("Id") @db.Uuid
+  name           String?          @map("Name") @db.VarChar(256)
+  normalizedName String?          @map("NormalizedName") @db.VarChar(256)
+  users          AspNetUserRole[]
+
+  @@map("AspNetRoles")
+}
+
+model AspNetUserRole {
+  userId String     @map("UserId") @db.Uuid
+  roleId String     @map("RoleId") @db.Uuid
+  user   AspNetUser @relation(fields: [userId], references: [id])
+  role   AspNetRole @relation(fields: [roleId], references: [id])
+
+  @@id([userId, roleId])
+  @@map("AspNetUserRoles")
+}
