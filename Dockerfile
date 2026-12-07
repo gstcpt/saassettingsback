@@ -1,7 +1,7 @@
 # Console SaaS — back (NestJS + Prisma)
 FROM node:26.13.1-slim AS build
 WORKDIR /app
-RUN corepack enable && corepack prepare pnpm@10.15.0 --activate
+RUN npm install -g pnpm@10.15.0
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
