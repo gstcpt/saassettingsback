@@ -1,8 +1,14 @@
-import { Controller, Get, Param, ParseIntPipe, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Query, Req, UseGuards } from "@nestjs/common";
+import { IsIn } from "class-validator";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { ConsoleGuard } from "../auth/console.guard";
+import { ConsoleGuard, type RequeteAuthentifiee } from "../auth/console.guard";
 import { RequeteListe } from "../commun/requete-liste";
 import { TenantsService } from "./tenants.service";
+
+class ChangementStatut {
+  @IsIn(["Active", "Inactive", "Blocked"])
+  statut!: string;
+}
 
 @ApiTags("Intégration — Tenants (Structure)")
 @ApiBearerAuth()
@@ -21,5 +27,11 @@ export class TenantsController {
   @ApiOperation({ summary: "Fiche tenant : société, filiales, abonnements, provisionnements, synchronisations" })
   lire(@Param("id", ParseIntPipe) id: number) {
     return this.tenants.lire(id);
+  }
+
+  @Patch(":id/statut")
+  @ApiOperation({ summary: "Activer / désactiver une société (companies.statue)" })
+  changerStatut(@Param("id", ParseIntPipe) id: number, @Body() dto: ChangementStatut, @Req() req: RequeteAuthentifiee) {
+    return this.tenants.changerStatut(id, dto.statut, req.utilisateur.id);
   }
 }

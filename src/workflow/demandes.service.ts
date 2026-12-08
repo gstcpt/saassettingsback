@@ -14,7 +14,7 @@ export class DemandesService {
     const mode = "insensitive" as const;
     const where = {
       ...(r.supprimes ? {} : { OR: [{ isDeleted: false }, { isDeleted: null }] }),
-      ...(r.statut ? { status: r.statut } : {}),
+      ...(r.statut ? { status: r.statut } : r.statuts ? { status: { in: r.statuts.split(",") as Statut[] } } : {}),
       ...(r.q ? { AND: [{ OR: [{ buyerCompanyTitle: { contains: r.q, mode } }, { buyerEmail: { contains: r.q, mode } }] }] } : {}),
     };
     const [elements, total] = await Promise.all([
