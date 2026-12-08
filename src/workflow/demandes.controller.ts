@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { ConsoleGuard, type RequeteAuthentifiee } from "../auth/console.guard";
+import { Approbation } from "../provisionnement/provisionnement.dto";
+import { ProvisionnementService } from "../provisionnement/provisionnement.service";
 import { ModifierDemande, RequeteDemandes } from "./demandes.dto";
 import { DemandesService } from "./demandes.service";
 
@@ -9,7 +11,10 @@ import { DemandesService } from "./demandes.service";
 @Controller("demandes")
 @UseGuards(ConsoleGuard)
 export class DemandesController {
-  constructor(private readonly demandes: DemandesService) {}
+  constructor(
+    private readonly demandes: DemandesService,
+    private readonly prov: ProvisionnementService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: "Lister les demandes (filtre par statut, recherche société / e-mail)" })
@@ -36,9 +41,9 @@ export class DemandesController {
   }
 
   @Post(":id/approuver")
-  @ApiOperation({ summary: "Approuver : Pending → Approved" })
-  approuver(@Param("id", ParseIntPipe) id: number, @Req() req: RequeteAuthentifiee) {
-    return this.demandes.decider(id, "Approved", req.utilisateur.id);
+  @ApiOperation({ summary: "Approuver : lance la saga de provisionnement (8 étapes) ; total requis si sur devis" })
+  approuver(@Param("id", ParseIntPipe) id: number, @Body() dto: Approbation) {
+    return this.prov.approuver(id, dto.prixTotal, dto.existingCompanyId, dto.echecEtapeForcee);
   }
 
   @Post(":id/rejeter")

@@ -30,7 +30,7 @@ E = [
     ("roles", "Role", "Droits", "Rôles modèles", "rôle", "title", ["title", "slug"],
      {"liens": [("fonctions", "Fonctions du rôle", "RoleFonction", "roleId", "functionId", "fonctions"),
                 ("permissions", "Permissions du rôle", "RolePermission", "roleId", "permissionId", "permissions")]}),
-    ("referentiels", "Referentiel", "Catalogue", "Référentiels", "référentiel", "tableCible", ["base", "tableCible", "cleNaturelle"],
+    ("referentiels", "Referentiel", "Catalogue", "Référentiels", "référentiel", "tableCible", ["base", "tableCible"],
      {"filtres": ["moduleId"]}),
     ("referentiels-elements", "ReferentielElement", "Catalogue", "Éléments de référentiel", "élément", "cle", ["cle"],
      {"filtres": ["referentielId", "parentId"]}),

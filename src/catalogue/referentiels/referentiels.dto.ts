@@ -15,9 +15,10 @@ export class CreerReferentiels {
   @MaxLength(150)
   tableCible!: string;
 
-  @ApiProperty({ type: String })
-  @IsString()
-  cleNaturelle!: string;
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @IsString({ each: true })
+  cleNaturelle!: string[];
 
   @ApiPropertyOptional({ type: Number, nullable: true })
   @IsOptional()

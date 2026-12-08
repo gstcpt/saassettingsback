@@ -469,7 +469,7 @@ model Referentiel {
   id                Int       @id @default(autoincrement()) @map("id")
   base              String    @map("base") @db.VarChar(100)
   tableCible        String    @map("table_cible") @db.VarChar(150)
-  cleNaturelle      String    @map("cle_naturelle")
+  cleNaturelle      String[]    @map("cle_naturelle")
   moduleId          Int?      @map("module_id")
   version           Int       @default(1) @map("version")
   semeALApprobation Boolean   @default(true) @map("seme_a_l_approbation")

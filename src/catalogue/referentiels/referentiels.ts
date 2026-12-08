@@ -12,7 +12,7 @@ export class ReferentielsService implements FournisseurCrud {
   readonly crud: Crud;
   readonly liens: Record<string, Liens>;
   constructor(db: SubscriptionPrisma) {
-    this.crud = new Crud(db.referentiel as unknown as Delegue, { cle: "id", recherche: ["base", "tableCible", "cleNaturelle"], audit: true });
+    this.crud = new Crud(db.referentiel as unknown as Delegue, { cle: "id", recherche: ["base", "tableCible"], audit: true });
     this.liens = {
     };
   }
