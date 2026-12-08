@@ -59,13 +59,13 @@ E = [
 ENFANTS = {
     "domaines": [("Modules du domaine", "domaines-modules", "domaineId")],
     "modules": [("Dépendances", "modules-dependances", "moduleId"), ("Domaines", "domaines-modules", "moduleId"),
-                ("Fonctions (fiche)", "fonctions", "moduleId")],
-    "fonctions": [("Dépendances", "fonctions-dependances", "functionId"), ("Liens permissions (type)", "fonctions-permissions", "functionId")],
+                ("Fonctions rattachées", "fonctions", "moduleId")],
+    "fonctions": [("Dépendances", "fonctions-dependances", "functionId"), ("Type des liens permissions", "fonctions-permissions", "functionId")],
     "packs": [("Lignes du pack", "packs-lignes", "packId")],
-    "referentiels": [("Éléments", "referentiels-elements", "referentielId")],
-    "cles-parametrage": [("Réglages", "reglages", "settingsKeyId"), ("Valeurs", "valeurs-parametrage", "settingsKeyId")],
+    "referentiels": [("Lignes de la liste", "referentiels-elements", "referentielId")],
+    "cles-parametrage": [("Valeurs possibles", "valeurs-parametrage", "settingsKeyId")],
     "reglages": [("Valeurs", "valeurs-parametrage", "settingId")],
     "abonnements": [("Droits", "abonnements-droits", "subscriptionId"), ("Modules souscrits", "abonnements-fonctionnalites", "subscriptionId"),
-                    ("Exclusions", "abonnements-exclusions", "subscriptionId"), ("Réglages", "abonnements-reglages", "subscriptionId")],
+                    ("Modules retirés", "abonnements-exclusions", "subscriptionId")],
     "abonnements-cles": [("Valeurs", "abonnements-cles-valeurs", "subscriptionsSettingsKeyId")],
 }
