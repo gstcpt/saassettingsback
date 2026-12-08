@@ -5,6 +5,7 @@ import helmet from "helmet";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { AppModule } from "./app.module";
 import { readBootstrapEnv } from "./config/env";
+import { PARAMETRES_DEFAUT } from "./parametres/parametres.defauts";
 import { ParametresService } from "./parametres/parametres.service";
 
 async function demarrer() {
@@ -15,11 +16,19 @@ async function demarrer() {
   );
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
 
-  const origines = await app
-    .get(ParametresService)
-    .liste("console.origines_cors")
-    .catch(() => [] as string[]);
-  app.enableCors({ origin: origines.length > 0 ? origines : false, credentials: false });
+  // Origins read per preflight (Redis-cached settings), so a database down at boot does not disable CORS until restart.
+  const parametres = app.get(ParametresService);
+  const defaut = (PARAMETRES_DEFAUT.find((p) => p.cle === "console.origines_cors")?.valeurDefaut ?? "")
+    .split(",").map((s) => s.trim()).filter(Boolean);
+  app.enableCors({
+    credentials: false,
+    origin: (origine: string | undefined, rappel: (e: Error | null, ok?: boolean) => void) => {
+      if (!origine) return rappel(null, false);
+      parametres.liste("console.origines_cors")
+        .then((l) => (l.length ? l : defaut), () => defaut)
+        .then((l) => rappel(null, l.includes(origine)), () => rappel(null, false));
+    },
+  });
 
   const doc = SwaggerModule.createDocument(
     app,
