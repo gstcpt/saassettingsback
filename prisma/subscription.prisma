@@ -40,3 +40,877 @@ model ConsoleParametreHistorique {
   @@index([cle, dateModification(sort: Desc)], map: "ix_console_parametres_historique_cle_date")
   @@map("console_parametres_historique")
 }
+
+// ---- MAPPED TABLES ------------------------------------------------------------------
+// Catalogue, requests, subscriptions, provisioning: mapped from the existing database.
+// Source: EF snapshot SubscriptionDbContextModelSnapshot.cs + erp-back/SQL (SR20a, SR32a,
+// S1, SQ1, SM1, SP1). Prisma only reads this shape: never migrate, never db push.
+
+enum StatutDemande {
+  Pending
+  Approved
+  Rejected
+  Draft
+  Submitted
+  UnderReview
+  Cancelled
+  Expired
+  Provisioning
+  ProvisioningFailed
+  Active
+
+  @@map("subscriptions_requests_status")
+}
+
+model CatalogueCorrespondance {
+  id          Int       @id @default(autoincrement()) @map("id")
+  sourceTable String    @map("source_table") @db.VarChar(100)
+  sourceId    Int       @map("source_id")
+  targetTable String    @map("target_table") @db.VarChar(100)
+  targetId    Int       @map("target_id")
+  regle       String?   @map("regle") @db.VarChar(300)
+  lot         DateTime  @default(now()) @map("lot") @db.Timestamp(6)
+  createdAt   DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
+  createdBy   String?   @map("created_by") @db.Uuid
+  isUpdated   Boolean?  @default(false) @map("is_updated")
+  updatedAt   DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy   String?   @map("updated_by") @db.Uuid
+  isDeleted   Boolean?  @default(false) @map("is_deleted")
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy   String?   @map("deleted_by") @db.Uuid
+
+  @@map("catalogue_correspondance")
+}
+
+model Domaine {
+  id        Int       @id @default(autoincrement()) @map("id")
+  slug      String    @map("slug") @db.VarChar(120)
+  titre     String    @map("titre") @db.VarChar(200)
+  famille   String?   @map("famille") @db.VarChar(60)
+  icone     String?   @map("icone") @db.VarChar(60)
+  ordre     Int?      @map("ordre")
+  visible   Boolean   @default(true) @map("visible")
+  createdAt DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
+  createdBy String?   @map("created_by") @db.Uuid
+  isUpdated Boolean?  @default(false) @map("is_updated")
+  updatedAt DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy String?   @map("updated_by") @db.Uuid
+  isDeleted Boolean?  @default(false) @map("is_deleted")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy String?   @map("deleted_by") @db.Uuid
+
+  modules DomaineModule[]
+
+  @@map("domaines")
+}
+
+model DomaineModule {
+  id                    Int       @id @default(autoincrement()) @map("id")
+  domaineId             Int       @map("domaine_id")
+  moduleId              Int       @map("module_id")
+  niveau                String    @map("niveau") @db.VarChar(20)
+  preselectionne        Boolean   @default(false) @map("preselectionne")
+  fonctionsRecommandees Json?     @map("fonctions_recommandees")
+  parametresDefaut      Json?     @map("parametres_defaut")
+  createdAt             DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
+  createdBy             String?   @map("created_by") @db.Uuid
+  isUpdated             Boolean?  @default(false) @map("is_updated")
+  updatedAt             DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy             String?   @map("updated_by") @db.Uuid
+  isDeleted             Boolean?  @default(false) @map("is_deleted")
+  deletedAt             DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy             String?   @map("deleted_by") @db.Uuid
+
+  domaine Domaine @relation(fields: [domaineId], references: [id])
+  module  Module  @relation(fields: [moduleId], references: [id])
+
+  @@map("domaines_modules")
+}
+
+model Fonction {
+  id         Int       @id @default(autoincrement()) @map("id")
+  title      String    @map("title") @db.VarChar(255)
+  parentId   Int?      @map("parent_id")
+  moduleId   Int?      @map("module_id")
+  code       String?   @map("code") @db.VarChar(300)
+  prixAnnuel Decimal   @default(0) @map("prix_annuel") @db.Decimal(18, 3)
+  vendable   Boolean   @default(true) @map("vendable")
+  ordre      Int?      @map("ordre")
+  createdAt  DateTime? @map("created_at") @db.Timestamp(6)
+  createdBy  String?   @map("created_by") @db.Uuid
+  isUpdated  Boolean?  @map("is_updated")
+  updatedAt  DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy  String?   @map("updated_by") @db.Uuid
+  isDeleted  Boolean?  @map("is_deleted")
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy  String?   @map("deleted_by") @db.Uuid
+
+  parent       Fonction?                 @relation("FonctionParent", fields: [parentId], references: [id])
+  enfants      Fonction[]                @relation("FonctionParent")
+  module       Module?                   @relation(fields: [moduleId], references: [id])
+  dependances  FonctionDependance[]      @relation("FonctionDependante")
+  requisePar   FonctionDependance[]      @relation("FonctionRequise")
+  permissions  FonctionPermission[]
+  modules      ModuleFonction[]
+  roles        RoleFonction[]
+  entitlements SubscriptionEntitlement[]
+
+  @@map("functions")
+}
+
+model FonctionDependance {
+  id                 Int       @id @default(autoincrement()) @map("id")
+  functionId         Int       @map("function_id")
+  dependDeFunctionId Int       @map("depend_de_function_id")
+  type               String    @map("type") @db.VarChar(20)
+  condition          String?   @map("condition") @db.VarChar(500)
+  createdAt          DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
+  createdBy          String?   @map("created_by") @db.Uuid
+  isUpdated          Boolean?  @default(false) @map("is_updated")
+  updatedAt          DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy          String?   @map("updated_by") @db.Uuid
+  isDeleted          Boolean?  @default(false) @map("is_deleted")
+  deletedAt          DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy          String?   @map("deleted_by") @db.Uuid
+
+  fonction Fonction @relation("FonctionDependante", fields: [functionId], references: [id])
+  dependDe Fonction @relation("FonctionRequise", fields: [dependDeFunctionId], references: [id])
+
+  @@map("functions_dependances")
+}
+
+model FonctionPermission {
+  id           Int       @id @default(autoincrement()) @map("id")
+  functionId   Int       @map("function_id")
+  permissionId Int       @map("permission_id")
+  ordre        Int?      @map("ordre")
+  type         String    @default("obligatoire") @map("type") @db.VarChar(20)
+  createdAt    DateTime? @map("created_at") @db.Timestamp(6)
+  createdBy    String?   @map("created_by") @db.Uuid
+  isUpdated    Boolean?  @map("is_updated")
+  updatedAt    DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy    String?   @map("updated_by") @db.Uuid
+  isDeleted    Boolean?  @map("is_deleted")
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy    String?   @map("deleted_by") @db.Uuid
+
+  fonction   Fonction   @relation(fields: [functionId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id])
+
+  @@map("functions_permissions")
+}
+
+model Module {
+  id              Int       @id @default(autoincrement()) @map("id")
+  title           String    @map("title") @db.VarChar(255)
+  parentId        Int?      @map("parent_id")
+  priceMonth      Decimal   @map("price_month") @db.Decimal
+  priceMonthPromo Decimal?  @map("price_month_promo") @db.Decimal
+  promoPercentage Decimal?  @map("promo_percentage") @db.Decimal
+  promoValue      Decimal?  @map("promo_value") @db.Decimal
+  isPromo         Boolean?  @map("is_promo")
+  isVisible       Boolean?  @map("is_visible")
+  status          String?   @map("status") @db.VarChar(50)
+  slug            String?   @map("slug") @db.VarChar(120)
+  estVendable     Boolean   @default(true) @map("est_vendable")
+  ordre           Int?      @map("ordre")
+  prixAnnuel      Decimal?  @map("prix_annuel") @db.Decimal(18, 3)
+  createdAt       DateTime? @map("created_at") @db.Timestamp(6)
+  createdBy       String?   @map("created_by") @db.Uuid
+  isUpdated       Boolean?  @map("is_updated")
+  updatedAt       DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy       String?   @map("updated_by") @db.Uuid
+  isDeleted       Boolean?  @map("is_deleted")
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy       String?   @map("deleted_by") @db.Uuid
+
+  parent           Module?                   @relation("ModuleParent", fields: [parentId], references: [id])
+  enfants          Module[]                  @relation("ModuleParent")
+  fonctions        Fonction[]
+  domaines         DomaineModule[]
+  dependances      ModuleDependance[]        @relation("ModuleDependant")
+  requisPar        ModuleDependance[]        @relation("ModuleRequis")
+  modulesFonctions ModuleFonction[]
+  packages         PackageModule[]
+  packLines        PackLine[]
+  referentiels     Referentiel[]
+  settingsKeys     SettingsKey[]
+  entitlements     SubscriptionEntitlement[]
+  exclusions       SubscriptionExclusion[]
+  features         SubscriptionFeature[]
+
+  @@map("modules")
+}
+
+model ModuleDependance {
+  id               Int       @id @default(autoincrement()) @map("id")
+  moduleId         Int       @map("module_id")
+  dependDeModuleId Int       @map("depend_de_module_id")
+  type             String    @map("type") @db.VarChar(20)
+  createdAt        DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
+  createdBy        String?   @map("created_by") @db.Uuid
+  isUpdated        Boolean?  @default(false) @map("is_updated")
+  updatedAt        DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy        String?   @map("updated_by") @db.Uuid
+  isDeleted        Boolean?  @default(false) @map("is_deleted")
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy        String?   @map("deleted_by") @db.Uuid
+
+  module   Module @relation("ModuleDependant", fields: [moduleId], references: [id])
+  dependDe Module @relation("ModuleRequis", fields: [dependDeModuleId], references: [id])
+
+  @@map("modules_dependances")
+}
+
+model ModuleFonction {
+  id         Int       @id @default(autoincrement()) @map("id")
+  moduleId   Int       @map("module_id")
+  functionId Int       @map("function_id")
+  createdAt  DateTime? @map("created_at") @db.Timestamp(6)
+  createdBy  String?   @map("created_by") @db.Uuid
+  isUpdated  Boolean?  @map("is_updated")
+  updatedAt  DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy  String?   @map("updated_by") @db.Uuid
+  isDeleted  Boolean?  @map("is_deleted")
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy  String?   @map("deleted_by") @db.Uuid
+
+  module   Module   @relation(fields: [moduleId], references: [id])
+  fonction Fonction @relation(fields: [functionId], references: [id])
+
+  @@map("modules_functions")
+}
+
+model Package {
+  id               Int       @id @default(autoincrement()) @map("id")
+  slug             String    @map("slug") @db.VarChar(120)
+  titre            String    @map("titre") @db.VarChar(200)
+  prixAnnuel       Decimal   @default(0) @map("prix_annuel") @db.Decimal(18, 3)
+  duree            String    @default("1a") @map("duree") @db.VarChar(10)
+  statut           String    @default("Active") @map("statut") @db.VarChar(20)
+  visible          Boolean   @default(true) @map("visible")
+  ordre            Int?      @map("ordre")
+  maxCamionsActifs Int?      @map("max_camions_actifs")
+  maxOfParMois     Int?      @map("max_of_par_mois")
+  maxStockageGedMo Int?      @map("max_stockage_ged_mo")
+  createdAt        DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
+  createdBy        String?   @map("created_by") @db.Uuid
+  isUpdated        Boolean?  @default(false) @map("is_updated")
+  updatedAt        DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy        String?   @map("updated_by") @db.Uuid
+  isDeleted        Boolean?  @default(false) @map("is_deleted")
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy        String?   @map("deleted_by") @db.Uuid
+
+  modules       PackageModule[]
+  subscriptions Subscription[]
+
+  @@map("packages")
+}
+
+model PackageModule {
+  id        Int       @id @default(autoincrement()) @map("id")
+  packageId Int       @map("package_id")
+  moduleId  Int       @map("module_id")
+  exclu     Boolean   @default(false) @map("exclu")
+  createdAt DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
+  createdBy String?   @map("created_by") @db.Uuid
+  isUpdated Boolean?  @default(false) @map("is_updated")
+  updatedAt DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy String?   @map("updated_by") @db.Uuid
+  isDeleted Boolean?  @default(false) @map("is_deleted")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy String?   @map("deleted_by") @db.Uuid
+
+  package Package @relation(fields: [packageId], references: [id])
+  module  Module  @relation(fields: [moduleId], references: [id])
+
+  @@map("packages_modules")
+}
+
+model Pack {
+  id               Int       @id @default(autoincrement()) @map("id")
+  title            String    @map("title") @db.VarChar(255)
+  priceMonth       Decimal   @map("price_month") @db.Decimal
+  priceMonthPromo  Decimal?  @map("price_month_promo") @db.Decimal
+  priceYear        Decimal   @map("price_year") @db.Decimal
+  priceYearPromo   Decimal?  @map("price_year_promo") @db.Decimal
+  promoPercentage  Decimal?  @map("promo_percentage") @db.Decimal
+  promoValue       Decimal?  @map("promo_value") @db.Decimal
+  isPromo          Boolean?  @map("is_promo")
+  isVisible        Boolean?  @map("is_visible")
+  status           String?   @map("status") @db.VarChar(50)
+  maxCamionsActifs Int?      @map("max_camions_actifs")
+  maxOfParMois     Int?      @map("max_of_par_mois")
+  maxStockageGedMo Int?      @map("max_stockage_ged_mo")
+  createdAt        DateTime? @map("created_at") @db.Timestamp(6)
+  createdBy        String?   @map("created_by") @db.Uuid
+  isUpdated        Boolean?  @map("is_updated")
+  updatedAt        DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy        String?   @map("updated_by") @db.Uuid
+  isDeleted        Boolean?  @map("is_deleted")
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy        String?   @map("deleted_by") @db.Uuid
+
+  lines         PackLine[]
+  subscriptions Subscription[]
+  demandes      SubscriptionRequest[]
+
+  @@map("packs")
+}
+
+model PackLine {
+  id               Int       @id @default(autoincrement()) @map("id")
+  packId           Int       @map("pack_id")
+  moduleId         Int       @map("module_id")
+  moduleTitle      String    @map("module_title") @db.VarChar(255)
+  modulePrice      Decimal   @map("module_price") @db.Decimal
+  modulePricePromo Decimal?  @map("module_price_promo") @db.Decimal
+  promoPercentage  Decimal?  @map("promo_percentage") @db.Decimal
+  promoValue       Decimal?  @map("promo_value") @db.Decimal
+  isPromo          Boolean?  @map("is_promo")
+  createdAt        DateTime? @map("created_at") @db.Timestamp(6)
+  createdBy        String?   @map("created_by") @db.Uuid
+  isUpdated        Boolean?  @map("is_updated")
+  updatedAt        DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy        String?   @map("updated_by") @db.Uuid
+  isDeleted        Boolean?  @map("is_deleted")
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy        String?   @map("deleted_by") @db.Uuid
+
+  pack     Pack                  @relation(fields: [packId], references: [id])
+  module   Module                @relation(fields: [moduleId], references: [id])
+  features SubscriptionFeature[]
+
+  @@map("packs_lines")
+}
+
+model Permission {
+  id          Int       @id @default(autoincrement()) @map("id")
+  title       String    @map("title") @db.VarChar(255)
+  slug        String    @map("slug") @db.VarChar(255)
+  solution    String?   @map("solution") @db.VarChar(255)
+  apiMethod   String?   @map("api_method") @db.VarChar(50)
+  apiUrl      String?   @map("api_url") @db.VarChar(255)
+  description String?   @map("description")
+  parentId    Int?      @map("parent_id")
+  apiOnly     Boolean   @default(false) @map("api_only")
+  type        String?   @map("type") @db.VarChar(20)
+  createdAt   DateTime? @map("created_at") @db.Timestamp(6)
+  createdBy   String?   @map("created_by") @db.Uuid
+  isUpdated   Boolean?  @map("is_updated")
+  updatedAt   DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy   String?   @map("updated_by") @db.Uuid
+  isDeleted   Boolean?  @map("is_deleted")
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy   String?   @map("deleted_by") @db.Uuid
+
+  parent    Permission?          @relation("PermissionParent", fields: [parentId], references: [id])
+  enfants   Permission[]         @relation("PermissionParent")
+  fonctions FonctionPermission[]
+  roles     RolePermission[]
+
+  @@unique([solution, apiMethod, slug])
+  @@map("permissions")
+}
+
+model Provisioning {
+  id                    Int       @id @default(autoincrement()) @map("id")
+  subscriptionRequestId Int       @map("subscription_request_id")
+  subscriptionId        Int?      @map("subscription_id")
+  companyId             Int?      @map("company_id")
+  statut                String    @default("EnCours") @map("statut") @db.VarChar(20)
+  etapeCourante         Int?      @map("etape_courante")
+  debut                 DateTime  @default(now()) @map("debut") @db.Timestamp(6)
+  fin                   DateTime? @map("fin") @db.Timestamp(6)
+  createdAt             DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
+  createdBy             String?   @map("created_by") @db.Uuid
+  isUpdated             Boolean?  @default(false) @map("is_updated")
+  updatedAt             DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy             String?   @map("updated_by") @db.Uuid
+  isDeleted             Boolean?  @default(false) @map("is_deleted")
+  deletedAt             DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy             String?   @map("deleted_by") @db.Uuid
+
+  demande      SubscriptionRequest @relation(fields: [subscriptionRequestId], references: [id])
+  subscription Subscription?       @relation(fields: [subscriptionId], references: [id])
+  etapes       ProvisioningEtape[]
+
+  @@map("provisionings")
+}
+
+model ProvisioningEtape {
+  id             Int       @id @default(autoincrement()) @map("id")
+  provisioningId Int       @map("provisioning_id")
+  numero         Int       @map("numero")
+  nom            String    @map("nom") @db.VarChar(100)
+  statut         String    @default("AFaire") @map("statut") @db.VarChar(20)
+  tentatives     Int       @default(0) @map("tentatives")
+  cleIdempotence String?   @map("cle_idempotence") @db.VarChar(300)
+  debut          DateTime? @map("debut") @db.Timestamp(6)
+  fin            DateTime? @map("fin") @db.Timestamp(6)
+  erreur         String?   @map("erreur")
+  resultat       Json?     @map("resultat")
+  createdAt      DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
+  createdBy      String?   @map("created_by") @db.Uuid
+  isUpdated      Boolean?  @default(false) @map("is_updated")
+  updatedAt      DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy      String?   @map("updated_by") @db.Uuid
+  isDeleted      Boolean?  @default(false) @map("is_deleted")
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy      String?   @map("deleted_by") @db.Uuid
+
+  provisioning Provisioning @relation(fields: [provisioningId], references: [id])
+
+  @@map("provisionings_etapes")
+}
+
+model Referentiel {
+  id                Int       @id @default(autoincrement()) @map("id")
+  base              String    @map("base") @db.VarChar(100)
+  tableCible        String    @map("table_cible") @db.VarChar(150)
+  cleNaturelle      String    @map("cle_naturelle")
+  moduleId          Int?      @map("module_id")
+  version           Int       @default(1) @map("version")
+  semeALApprobation Boolean   @default(true) @map("seme_a_l_approbation")
+  createdAt         DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
+  createdBy         String?   @map("created_by") @db.Uuid
+  isUpdated         Boolean?  @default(false) @map("is_updated")
+  updatedAt         DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy         String?   @map("updated_by") @db.Uuid
+  isDeleted         Boolean?  @default(false) @map("is_deleted")
+  deletedAt         DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy         String?   @map("deleted_by") @db.Uuid
+
+  module   Module?              @relation(fields: [moduleId], references: [id])
+  elements ReferentielElement[]
+
+  @@map("referentiels")
+}
+
+model ReferentielElement {
+  id            Int       @id @default(autoincrement()) @map("id")
+  referentielId Int       @map("referentiel_id")
+  parentId      Int?      @map("parent_id")
+  cle           String    @map("cle") @db.VarChar(500)
+  valeurs       Json      @map("valeurs")
+  ordre         Int?      @map("ordre")
+  version       Int       @default(1) @map("version")
+  retire        Boolean   @default(false) @map("retire")
+  createdAt     DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
+  createdBy     String?   @map("created_by") @db.Uuid
+  isUpdated     Boolean?  @default(false) @map("is_updated")
+  updatedAt     DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy     String?   @map("updated_by") @db.Uuid
+  isDeleted     Boolean?  @default(false) @map("is_deleted")
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy     String?   @map("deleted_by") @db.Uuid
+
+  referentiel Referentiel          @relation(fields: [referentielId], references: [id])
+  parent      ReferentielElement?  @relation("ReferentielElementParent", fields: [parentId], references: [id])
+  enfants     ReferentielElement[] @relation("ReferentielElementParent")
+
+  @@map("referentiels_elements")
+}
+
+model Role {
+  id        Int       @id @default(autoincrement()) @map("id")
+  title     String    @map("title") @db.VarChar(255)
+  slug      String    @map("slug") @db.VarChar(255)
+  estModele Boolean   @default(true) @map("est_modele")
+  modules   Int[]     @map("modules")
+  createdAt DateTime? @map("created_at") @db.Timestamp(6)
+  createdBy String?   @map("created_by") @db.Uuid
+  isUpdated Boolean?  @map("is_updated")
+  updatedAt DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy String?   @map("updated_by") @db.Uuid
+  isDeleted Boolean?  @map("is_deleted")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy String?   @map("deleted_by") @db.Uuid
+
+  fonctions   RoleFonction[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model RoleFonction {
+  id         Int       @id @default(autoincrement()) @map("id")
+  roleId     Int       @map("role_id")
+  functionId Int       @map("function_id")
+  createdAt  DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
+  createdBy  String?   @map("created_by") @db.Uuid
+  isUpdated  Boolean?  @default(false) @map("is_updated")
+  updatedAt  DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy  String?   @map("updated_by") @db.Uuid
+  isDeleted  Boolean?  @default(false) @map("is_deleted")
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy  String?   @map("deleted_by") @db.Uuid
+
+  role     Role     @relation(fields: [roleId], references: [id])
+  fonction Fonction @relation(fields: [functionId], references: [id])
+
+  @@map("roles_functions")
+}
+
+model RolePermission {
+  id           Int       @id @default(autoincrement()) @map("id")
+  roleId       Int       @map("role_id")
+  permissionId Int       @map("permission_id")
+  createdAt    DateTime? @map("created_at") @db.Timestamp(6)
+  createdBy    String?   @map("created_by") @db.Uuid
+  isUpdated    Boolean?  @map("is_updated")
+  updatedAt    DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy    String?   @map("updated_by") @db.Uuid
+  isDeleted    Boolean?  @map("is_deleted")
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy    String?   @map("deleted_by") @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id])
+
+  @@map("roles_permissions")
+}
+
+model Setting {
+  id            Int       @id @default(autoincrement()) @map("id")
+  settingsKeyId Int       @map("settings_key_id")
+  createdAt     DateTime? @map("created_at") @db.Timestamp(6)
+  createdBy     String?   @map("created_by") @db.Uuid
+  isUpdated     Boolean?  @map("is_updated")
+  updatedAt     DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy     String?   @map("updated_by") @db.Uuid
+  isDeleted     Boolean?  @map("is_deleted")
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy     String?   @map("deleted_by") @db.Uuid
+
+  settingsKey          SettingsKey           @relation(fields: [settingsKeyId], references: [id])
+  valeurs              SettingsKeysValue[]
+  subscriptionSettings SubscriptionSetting[]
+
+  @@map("settings")
+}
+
+model SettingsKey {
+  id                     Int       @id @default(autoincrement()) @map("id")
+  key                    String    @map("key") @db.VarChar(255)
+  slug                   String    @unique @map("slug") @db.VarChar(300)
+  valueType              String    @map("value_type") @db.VarChar(50)
+  nature                 String    @default("preference") @map("nature") @db.VarChar(20)
+  portee                 String    @default("societe") @map("portee") @db.VarChar(20)
+  moduleId               Int?      @map("module_id")
+  configurableALaDemande Boolean   @default(false) @map("configurable_a_la_demande")
+  valeurDefautId         Int?      @map("valeur_defaut_id")
+  consommateurs          String[]  @map("consommateurs")
+  createdAt              DateTime? @map("created_at") @db.Timestamp(6)
+  createdBy              String?   @map("created_by") @db.Uuid
+  isUpdated              Boolean?  @map("is_updated")
+  updatedAt              DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy              String?   @map("updated_by") @db.Uuid
+  isDeleted              Boolean?  @map("is_deleted")
+  deletedAt              DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy              String?   @map("deleted_by") @db.Uuid
+
+  module                   Module?                   @relation(fields: [moduleId], references: [id])
+  valeurDefaut             SettingsKeysValue?        @relation("ValeurDefaut", fields: [valeurDefautId], references: [id])
+  valeurs                  SettingsKeysValue[]       @relation("ValeursCle")
+  settings                 Setting[]
+  subscriptionSettingsKeys SubscriptionSettingsKey[]
+
+  @@map("settings_keys")
+}
+
+model SettingsKeysValue {
+  id            Int       @id @default(autoincrement()) @map("id")
+  settingId     Int       @map("setting_id")
+  settingsKeyId Int?      @map("settings_key_id")
+  value         String    @map("value") @db.VarChar(500)
+  code          String    @map("code") @db.VarChar(120)
+  isDefault     Boolean   @map("is_default")
+  obsolete      Boolean   @default(false) @map("obsolete")
+  createdAt     DateTime? @map("created_at") @db.Timestamp(6)
+  createdBy     String?   @map("created_by") @db.Uuid
+  isUpdated     Boolean?  @map("is_updated")
+  updatedAt     DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy     String?   @map("updated_by") @db.Uuid
+  isDeleted     Boolean?  @map("is_deleted")
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy     String?   @map("deleted_by") @db.Uuid
+
+  setting              Setting               @relation(fields: [settingId], references: [id])
+  settingsKey          SettingsKey?          @relation("ValeursCle", fields: [settingsKeyId], references: [id])
+  defautDe             SettingsKey[]         @relation("ValeurDefaut")
+  subscriptionSettings SubscriptionSetting[]
+
+  @@map("settings_keys_values")
+}
+
+model SqlScriptExecution {
+  id                   BigInt   @id @default(autoincrement()) @map("id")
+  baseCible            String   @map("base_cible") @db.VarChar(50)
+  checksumSha256       String   @map("checksum_sha256") @db.VarChar(64)
+  code                 String?  @map("code") @db.VarChar(20)
+  dossier              String   @map("dossier") @db.VarChar(200)
+  dureeMs              Int      @map("duree_ms")
+  erreur               String?  @map("erreur") @db.VarChar(4000)
+  executeLe            DateTime @map("execute_le") @db.Timestamp(6)
+  executeParId         String?  @map("execute_par_id") @db.Uuid
+  executeParLogin      String?  @map("execute_par_login") @db.VarChar(256)
+  fichier              String   @map("fichier") @db.VarChar(260)
+  nomConnexion         String   @map("nom_connexion") @db.VarChar(100)
+  resultatControleJson Json?    @map("resultat_controle_json")
+  statut               String   @map("statut") @db.VarChar(10)
+
+  @@map("sql_scripts_executions")
+}
+
+// SP2 (SAAS_PAIEMENT/02) drops this table when it is empty: plain scalars, no relation.
+model SubscriptionPayment {
+  id                    Int       @id @default(autoincrement()) @map("id")
+  companyId             Int?      @map("company_id")
+  creeLe                DateTime  @map("cree_le") @db.Timestamp(6)
+  creePar               String?   @map("cree_par") @db.Uuid
+  detailsJson           Json?     @map("details_json")
+  devise                String    @map("devise") @db.VarChar(3)
+  expireLe              DateTime? @map("expire_le") @db.Timestamp(6)
+  montant               Decimal   @map("montant") @db.Decimal(18, 3)
+  note                  String?   @map("note") @db.VarChar(500)
+  packId                Int       @map("pack_id")
+  passerelle            String    @map("passerelle") @db.VarChar(30)
+  payeLe                DateTime? @map("paye_le") @db.Timestamp(6)
+  periodicite           String    @map("periodicite") @db.VarChar(10)
+  referencePasserelle   String?   @map("reference_passerelle") @db.VarChar(100)
+  statut                String    @map("statut") @db.VarChar(20)
+  subscriptionId        Int?      @map("subscription_id")
+  subscriptionRequestId Int?      @map("subscription_request_id")
+  traite                Boolean   @map("traite")
+  urlPaiement           String?   @map("url_paiement") @db.VarChar(1000)
+  verifieLe             DateTime? @map("verifie_le") @db.Timestamp(6)
+
+  @@map("subscription_payments")
+}
+
+model Subscription {
+  id                    Int       @id @default(autoincrement()) @map("id")
+  companyId             Int       @map("company_id")
+  companyTitle          String    @map("company_title") @db.VarChar(255)
+  companyDbUrl          String?   @map("company_db_url") @db.VarChar(500)
+  companyJsonPf         String?   @map("company_json_pf")
+  startAt               DateTime  @map("start_at") @db.Timestamp(6)
+  endAt                 DateTime  @map("end_at") @db.Timestamp(6)
+  isAutoSubscription    Boolean?  @map("is_auto_subscription")
+  isPromo               Boolean?  @map("is_promo")
+  packId                Int?      @map("pack_id")
+  packTitle             String    @map("pack_title") @db.VarChar(255)
+  packageId             Int?      @map("package_id")
+  subscriptionRequestId Int       @map("subscription_request_id")
+  superAdminEmail       String    @map("super_admin_email") @db.VarChar(255)
+  superAdminId          String    @map("super_admin_id") @db.Uuid
+  superAdminPhone       String?   @map("super_admin_phone") @db.VarChar(50)
+  secretKey             String?   @map("secret_key") @db.VarChar(255)
+  totalPrice            Decimal   @map("total_price") @db.Decimal
+  totalPricePromo       Decimal?  @map("total_price_promo") @db.Decimal
+  duree                 String?   @map("duree") @db.VarChar(10)
+  prixAnnuel            Decimal?  @map("prix_annuel") @db.Decimal(18, 3)
+  prixTotal             Decimal?  @map("prix_total") @db.Decimal(18, 3)
+  catalogueVersion      Int?      @map("catalogue_version")
+  createdAt             DateTime? @map("created_at") @db.Timestamp(6)
+  createdBy             String?   @map("created_by") @db.Uuid
+  isUpdated             Boolean?  @map("is_updated")
+  updatedAt             DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy             String?   @map("updated_by") @db.Uuid
+  isDeleted             Boolean?  @map("is_deleted")
+  deletedAt             DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy             String?   @map("deleted_by") @db.Uuid
+
+  pack          Pack?                     @relation(fields: [packId], references: [id])
+  package       Package?                  @relation(fields: [packageId], references: [id])
+  demande       SubscriptionRequest       @relation(fields: [subscriptionRequestId], references: [id])
+  entitlements  SubscriptionEntitlement[]
+  exclusions    SubscriptionExclusion[]
+  features      SubscriptionFeature[]
+  settings      SubscriptionSetting[]
+  provisionings Provisioning[]
+
+  @@map("subscriptions")
+}
+
+model SubscriptionEntitlement {
+  id             Int       @id @default(autoincrement()) @map("id")
+  subscriptionId Int       @map("subscription_id")
+  moduleId       Int       @map("module_id")
+  functionId     Int       @map("function_id")
+  source         String    @default("package") @map("source") @db.VarChar(20)
+  createdAt      DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
+  createdBy      String?   @map("created_by") @db.Uuid
+  isUpdated      Boolean?  @default(false) @map("is_updated")
+  updatedAt      DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy      String?   @map("updated_by") @db.Uuid
+  isDeleted      Boolean?  @default(false) @map("is_deleted")
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy      String?   @map("deleted_by") @db.Uuid
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id])
+  module       Module       @relation(fields: [moduleId], references: [id])
+  fonction     Fonction     @relation(fields: [functionId], references: [id])
+
+  @@map("subscriptions_entitlements")
+}
+
+model SubscriptionExclusion {
+  id             Int       @id @default(autoincrement()) @map("id")
+  subscriptionId Int       @map("subscription_id")
+  moduleId       Int       @map("module_id")
+  createdAt      DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
+  createdBy      String?   @map("created_by") @db.Uuid
+  isUpdated      Boolean?  @default(false) @map("is_updated")
+  updatedAt      DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy      String?   @map("updated_by") @db.Uuid
+  isDeleted      Boolean?  @default(false) @map("is_deleted")
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy      String?   @map("deleted_by") @db.Uuid
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id])
+  module       Module       @relation(fields: [moduleId], references: [id])
+
+  @@map("subscriptions_exclusions")
+}
+
+model SubscriptionFeature {
+  id             Int       @id @default(autoincrement()) @map("id")
+  subscriptionId Int       @map("subscription_id")
+  moduleId       Int       @map("module_id")
+  packLineId     Int       @map("pack_line_id")
+  moduleTitle    String    @map("module_title") @db.VarChar(255)
+  modulePrice    Decimal   @map("module_price") @db.Decimal
+  createdAt      DateTime? @map("created_at") @db.Timestamp(6)
+  createdBy      String?   @map("created_by") @db.Uuid
+  isUpdated      Boolean?  @map("is_updated")
+  updatedAt      DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy      String?   @map("updated_by") @db.Uuid
+  isDeleted      Boolean?  @map("is_deleted")
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy      String?   @map("deleted_by") @db.Uuid
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id])
+  module       Module       @relation(fields: [moduleId], references: [id])
+  packLine     PackLine     @relation(fields: [packLineId], references: [id])
+
+  @@map("subscriptions_features")
+}
+
+model SubscriptionRequest {
+  id                Int            @id @default(autoincrement()) @map("id")
+  buyerCompanyTitle String         @map("buyer_company_title") @db.VarChar(255)
+  buyerEmail        String         @map("buyer_email") @db.VarChar(255)
+  buyerPhone        String         @map("buyer_phone") @db.VarChar(50)
+  packId            Int?           @map("pack_id")
+  requestAt         DateTime       @map("request_at") @db.Timestamp(6)
+  status            StatutDemande? @map("status")
+  snapshot          Json?          @map("snapshot")
+  prixTotal         Decimal?       @map("prix_total") @db.Decimal(18, 3)
+  duree             String?        @map("duree") @db.VarChar(10)
+  createdAt         DateTime?      @map("created_at") @db.Timestamp(6)
+  createdBy         String?        @map("created_by") @db.Uuid
+  isUpdated         Boolean?       @map("is_updated")
+  updatedAt         DateTime?      @map("updated_at") @db.Timestamp(6)
+  updatedBy         String?        @map("updated_by") @db.Uuid
+  isDeleted         Boolean?       @map("is_deleted")
+  deletedAt         DateTime?      @map("deleted_at") @db.Timestamp(6)
+  deletedBy         String?        @map("deleted_by") @db.Uuid
+
+  pack          Pack?          @relation(fields: [packId], references: [id])
+  subscriptions Subscription[]
+  provisionings Provisioning[]
+
+  @@map("subscriptions_requests")
+}
+
+model SubscriptionSetting {
+  id                         Int       @id @default(autoincrement()) @map("id")
+  settingsId                 Int       @map("settings_id")
+  subscriptionId             Int       @map("subscription_id")
+  subscriptionsSettingsKeyId Int       @map("subscriptions_settings_key_id")
+  settingsKeysValueId        Int?      @map("settings_keys_value_id")
+  createdAt                  DateTime? @map("created_at") @db.Timestamp(6)
+  createdBy                  String?   @map("created_by") @db.Uuid
+  isUpdated                  Boolean?  @map("is_updated")
+  updatedAt                  DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy                  String?   @map("updated_by") @db.Uuid
+  isDeleted                  Boolean?  @map("is_deleted")
+  deletedAt                  DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy                  String?   @map("deleted_by") @db.Uuid
+
+  setting                  Setting                 @relation(fields: [settingsId], references: [id])
+  subscription             Subscription            @relation(fields: [subscriptionId], references: [id])
+  subscriptionsSettingsKey SubscriptionSettingsKey @relation(fields: [subscriptionsSettingsKeyId], references: [id])
+  settingsKeysValue        SettingsKeysValue?      @relation(fields: [settingsKeysValueId], references: [id])
+
+  @@map("subscriptions_settings")
+}
+
+model SubscriptionSettingsKey {
+  id            Int       @id @default(autoincrement()) @map("id")
+  key           String    @map("key") @db.VarChar(255)
+  slug          String    @unique @map("slug") @db.VarChar(300)
+  valueType     String    @map("value_type") @db.VarChar(50)
+  nature        String    @default("preference") @map("nature") @db.VarChar(20)
+  settingsKeyId Int       @map("settings_key_id")
+  createdAt     DateTime? @map("created_at") @db.Timestamp(6)
+  createdBy     String?   @map("created_by") @db.Uuid
+  isUpdated     Boolean?  @map("is_updated")
+  updatedAt     DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy     String?   @map("updated_by") @db.Uuid
+  isDeleted     Boolean?  @map("is_deleted")
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy     String?   @map("deleted_by") @db.Uuid
+
+  settingsKey SettingsKey                     @relation(fields: [settingsKeyId], references: [id])
+  valeurs     SubscriptionSettingsKeysValue[]
+  settings    SubscriptionSetting[]
+
+  @@map("subscriptions_settings_keys")
+}
+
+model SubscriptionSettingsKeysValue {
+  id                         Int       @id @default(autoincrement()) @map("id")
+  subscriptionsSettingsKeyId Int       @map("subscriptions_settings_key_id")
+  value                      String    @map("value") @db.VarChar(500)
+  code                       String    @map("code") @db.VarChar(120)
+  isDefault                  Boolean   @map("is_default")
+  obsolete                   Boolean   @default(false) @map("obsolete")
+  createdAt                  DateTime? @map("created_at") @db.Timestamp(6)
+  createdBy                  String?   @map("created_by") @db.Uuid
+  isUpdated                  Boolean?  @map("is_updated")
+  updatedAt                  DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy                  String?   @map("updated_by") @db.Uuid
+  isDeleted                  Boolean?  @map("is_deleted")
+  deletedAt                  DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy                  String?   @map("deleted_by") @db.Uuid
+
+  subscriptionsSettingsKey SubscriptionSettingsKey @relation(fields: [subscriptionsSettingsKeyId], references: [id])
+
+  @@map("subscriptions_settings_keys_values")
+}
+
+model Synchronisation {
+  id               Int       @id @default(autoincrement()) @map("id")
+  companyId        Int       @map("company_id")
+  mode             String    @map("mode") @db.VarChar(10)
+  perimetre        String    @default("tout") @map("perimetre") @db.VarChar(20)
+  statut           String    @default("EnCours") @map("statut") @db.VarChar(20)
+  catalogueVersion Int?      @map("catalogue_version")
+  debut            DateTime  @default(now()) @map("debut") @db.Timestamp(6)
+  fin              DateTime? @map("fin") @db.Timestamp(6)
+  resultat         Json?     @map("resultat")
+  createdAt        DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
+  createdBy        String?   @map("created_by") @db.Uuid
+  isUpdated        Boolean?  @default(false) @map("is_updated")
+  updatedAt        DateTime? @map("updated_at") @db.Timestamp(6)
+  updatedBy        String?   @map("updated_by") @db.Uuid
+  isDeleted        Boolean?  @default(false) @map("is_deleted")
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamp(6)
+  deletedBy        String?   @map("deleted_by") @db.Uuid
+
+  @@map("synchronisations")
+}

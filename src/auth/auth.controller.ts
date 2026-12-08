@@ -1,8 +1,10 @@
+import { ApiTags } from "@nestjs/swagger";
 import { Body, Controller, Get, HttpCode, Post, Req, UseGuards } from "@nestjs/common";
 import { AuthService } from "./auth.service";
 import { ConnexionDto, RenouvelerDto } from "./dto/connexion.dto";
 import { ConsoleGuard, RequeteAuthentifiee } from "./console.guard";
 
+@ApiTags("Authentification")
 @Controller("auth")
 export class AuthController {
   constructor(private readonly auth: AuthService) {}

@@ -1,3 +1,4 @@
+import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { Body, Controller, Get, Param, Patch, Req, UseGuards } from "@nestjs/common";
 import { ConsoleGuard, RequeteAuthentifiee } from "../auth/console.guard";
 import { lireSecret } from "../config/env";
@@ -16,6 +17,8 @@ function exposer(p: Parametre) {
   };
 }
 
+@ApiTags("Paramètres")
+@ApiBearerAuth()
 @Controller("parametres")
 @UseGuards(ConsoleGuard)
 export class ParametresController {

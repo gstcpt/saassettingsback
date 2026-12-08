@@ -1,3 +1,4 @@
+import { ApiTags } from "@nestjs/swagger";
 import { Controller, Get, Inject } from "@nestjs/common";
 import Redis from "ioredis";
 import { REDIS } from "../redis/redis.module";
@@ -6,6 +7,7 @@ import { IdentityPrisma, StructurePrisma, SubscriptionPrisma } from "../prisma/p
 type Etat = "ok" | "ko";
 
 /** Liveness and dependency probe. Reports state only, never connection details. */
+@ApiTags("Santé")
 @Controller("health")
 export class HealthController {
   constructor(
