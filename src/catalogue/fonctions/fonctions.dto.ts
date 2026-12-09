@@ -15,11 +15,6 @@ export class CreerFonctions {
   @IsInt()
   parentId?: number | null;
 
-  @ApiPropertyOptional({ type: Number, nullable: true })
-  @IsOptional()
-  @IsInt()
-  moduleId?: number | null;
-
   @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()
   @IsString()

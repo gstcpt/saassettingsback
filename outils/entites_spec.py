@@ -13,8 +13,9 @@ E = [
      {"filtres": ["parentId"], "liens": [("fonctions", "Fonctions du module", "ModuleFonction", "moduleId", "functionId", "fonctions")]}),
     ("modules-dependances", "ModuleDependance", "Catalogue", "Dépendances de modules", "dépendance", "type", [],
      {"filtres": ["moduleId", "dependDeModuleId"], "choix": {"type": DEPENDANCE}}),
+    # Module of a function = the ModuleFonction link (user 2026-12-09); functions.module_id is no longer edited here.
     ("fonctions", "Fonction", "Catalogue", "Fonctions", "fonction", "title", ["title", "code"],
-     {"filtres": ["moduleId", "parentId"],
+     {"filtres": ["parentId"], "omettre": ["moduleId"],
       "liens": [("permissions", "Permissions de la fonction", "FonctionPermission", "functionId", "permissionId", "permissions")]}),
     ("fonctions-dependances", "FonctionDependance", "Catalogue", "Dépendances de fonctions", "dépendance", "type", ["condition"],
      {"filtres": ["functionId", "dependDeFunctionId"], "choix": {"type": DEPENDANCE}}),
@@ -58,8 +59,7 @@ E = [
 # Child lists shown as tabs on the detail page: parent -> [(titre, chemin enfant, champ filtre)]
 ENFANTS = {
     "domaines": [("Modules du domaine", "domaines-modules", "domaineId")],
-    "modules": [("Dépendances", "modules-dependances", "moduleId"), ("Domaines", "domaines-modules", "moduleId"),
-                ("Fonctions rattachées", "fonctions", "moduleId")],
+    "modules": [("Dépendances", "modules-dependances", "moduleId"), ("Domaines", "domaines-modules", "moduleId")],
     "fonctions": [("Dépendances", "fonctions-dependances", "functionId"), ("Type des liens permissions", "fonctions-permissions", "functionId")],
     "packs": [("Lignes du pack", "packs-lignes", "packId")],
     "referentiels": [("Lignes de la liste", "referentiels-elements", "referentielId")],

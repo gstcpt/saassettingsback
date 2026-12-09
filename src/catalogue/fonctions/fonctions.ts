@@ -15,7 +15,7 @@ export class FonctionsService implements FournisseurCrud {
   readonly crud: Crud;
   readonly liens: Record<string, Liens>;
   constructor(db: SubscriptionPrisma) {
-    this.crud = new Crud(db.fonction as unknown as Delegue, { cle: "id", recherche: ["title", "code"], audit: true });
+    this.crud = new Crud(db.fonction as unknown as Delegue, { cle: "id", recherche: ["title", "code"], audit: true, omettre: ["moduleId"] });
     this.liens = {
       permissions: new Liens(db.fonctionPermission as unknown as DelegueLien, { proprietaire: "functionId", cible: "permissionId", suppressionLogique: true, extra: (par) => ({ createdAt: new Date(), createdBy: par }) }),
     };
@@ -23,7 +23,7 @@ export class FonctionsService implements FournisseurCrud {
 }
 
 @Controller("fonctions")
-export class FonctionsController extends ControleurCrud({ chemin: "fonctions", tag: "Catalogue", libelle: "Fonctions", creer: CreerFonctions, modifier: ModifierFonctions, filtres: ["moduleId", "parentId"] }) {
+export class FonctionsController extends ControleurCrud({ chemin: "fonctions", tag: "Catalogue", libelle: "Fonctions", creer: CreerFonctions, modifier: ModifierFonctions, filtres: ["parentId"] }) {
   constructor(readonly s: FonctionsService) {
     super(s);
   }

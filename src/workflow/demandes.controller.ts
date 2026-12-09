@@ -5,6 +5,8 @@ import { Approbation } from "../provisionnement/provisionnement.dto";
 import { ProvisionnementService } from "../provisionnement/provisionnement.service";
 import { ModifierDemande, RequeteDemandes } from "./demandes.dto";
 import { DemandesService } from "./demandes.service";
+import { CompositionDto, CreerDemandeDto } from "./composition/composition.dto";
+import { CompositionService } from "./composition/composition.service";
 
 @ApiTags("Demandes d’abonnement")
 @ApiBearerAuth()
@@ -14,7 +16,26 @@ export class DemandesController {
   constructor(
     private readonly demandes: DemandesService,
     private readonly prov: ProvisionnementService,
+    private readonly composition: CompositionService,
   ) {}
+
+  @Post()
+  @ApiOperation({ summary: "Créer une demande (Pending) : composition résolue et chiffrée par le serveur, snapshot figé" })
+  creer(@Body() dto: CreerDemandeDto, @Req() req: RequeteAuthentifiee) {
+    return this.composition.creer(dto, req.utilisateur.id);
+  }
+
+  @Get("catalogue-composition")
+  @ApiOperation({ summary: "Packages actifs, modules et fonctions liées, pour composer une demande" })
+  catalogueComposition() {
+    return this.composition.catalogue();
+  }
+
+  @Post("previsualiser")
+  @ApiOperation({ summary: "Prévisualiser : droits résolus et prix, sans rien écrire" })
+  previsualiser(@Body() dto: CompositionDto) {
+    return this.composition.snapshot(dto);
+  }
 
   @Get()
   @ApiOperation({ summary: "Lister les demandes (filtre par statut, recherche société / e-mail)" })

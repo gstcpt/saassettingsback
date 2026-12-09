@@ -7,9 +7,10 @@ import { HealthModule } from "./health/health.module";
 import { CatalogueModule } from "./catalogue/catalogue.module";
 import { IntegrationModule } from "./integration/integration.module";
 import { WorkflowModule } from "./workflow/workflow.module";
+import { SynchronisationModule } from "./synchronisation/synchronisation.module";
 import { modulesLocaux } from "./modules-locaux";
 
 @Module({
-  imports: [PrismaModule, RedisModule, ParametresModule, AuthModule, HealthModule, CatalogueModule, IntegrationModule, WorkflowModule, ...modulesLocaux()],
+  imports: [PrismaModule, RedisModule, ParametresModule, AuthModule, HealthModule, CatalogueModule, IntegrationModule, WorkflowModule, SynchronisationModule, ...modulesLocaux()],
 })
 export class AppModule {}
